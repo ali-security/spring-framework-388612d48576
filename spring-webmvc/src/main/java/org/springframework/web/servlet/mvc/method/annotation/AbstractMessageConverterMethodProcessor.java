@@ -271,7 +271,7 @@ public abstract class AbstractMessageConverterMethodProcessor extends AbstractMe
 					if (body != null) {
 						Object theBody = body;
 						LogFormatUtils.traceDebug(logger, traceOn ->
-								"Writing [" + LogFormatUtils.formatValue(theBody, !traceOn) + "]");
+								"Writing [" + formatLogValue(theBody, !traceOn) + "]");
 						addContentDispositionHeader(inputMessage, outputMessage);
 						if (genericConverter != null) {
 							genericConverter.write(body, targetType, selectedMediaType, outputMessage);
@@ -478,6 +478,33 @@ public abstract class AbstractMessageConverterMethodProcessor extends AbstractMe
 	private boolean safeMediaType(MediaType mediaType) {
 		return (SAFE_MEDIA_BASE_TYPES.contains(mediaType.getType()) ||
 				mediaType.getSubtype().endsWith("+xml"));
+	}
+
+	/**
+	 * Copy of spring-core 5.3.11 {@code LogFormatUtils.formatValue(value, limitLength)}:
+	 * the spring-core 5.3.4 this jar depends on does not replace newlines there.
+	 */
+	private static String formatLogValue(@Nullable Object value, boolean limitLength) {
+		if (value == null) {
+			return "";
+		}
+		String result;
+		if (value instanceof CharSequence) {
+			result = "\"" + value + "\"";
+		}
+		else {
+			try {
+				result = value.toString();
+			}
+			catch (Throwable ex) {
+				result = ex.toString();
+			}
+		}
+		if (limitLength) {
+			result = (result.length() > 100 ? result.substring(0, 100) + " (truncated)..." : result);
+			result = result.replace("\n", "<LF>").replace("\r", "<CR>");
+		}
+		return result;
 	}
 
 }

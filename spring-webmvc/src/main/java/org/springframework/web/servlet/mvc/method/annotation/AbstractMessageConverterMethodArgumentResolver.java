@@ -210,7 +210,7 @@ public abstract class AbstractMessageConverterMethodArgumentResolver implements 
 		MediaType selectedContentType = contentType;
 		Object theBody = body;
 		LogFormatUtils.traceDebug(logger, traceOn -> {
-			String formatted = LogFormatUtils.formatValue(theBody, !traceOn);
+			String formatted = formatLogValue(theBody, !traceOn);
 			return "Read \"" + selectedContentType + "\" to [" + formatted + "]";
 		});
 
@@ -343,6 +343,33 @@ public abstract class AbstractMessageConverterMethodArgumentResolver implements 
 		public boolean hasBody() {
 			return (this.body != null);
 		}
+	}
+
+	/**
+	 * Copy of spring-core 5.3.11 {@code LogFormatUtils.formatValue(value, limitLength)}:
+	 * the spring-core 5.3.4 this jar depends on does not replace newlines there.
+	 */
+	private static String formatLogValue(@Nullable Object value, boolean limitLength) {
+		if (value == null) {
+			return "";
+		}
+		String result;
+		if (value instanceof CharSequence) {
+			result = "\"" + value + "\"";
+		}
+		else {
+			try {
+				result = value.toString();
+			}
+			catch (Throwable ex) {
+				result = ex.toString();
+			}
+		}
+		if (limitLength) {
+			result = (result.length() > 100 ? result.substring(0, 100) + " (truncated)..." : result);
+			result = result.replace("\n", "<LF>").replace("\r", "<CR>");
+		}
+		return result;
 	}
 
 }

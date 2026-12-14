@@ -136,7 +136,7 @@ public class HandlerFunctionAdapter implements HandlerAdapter, Ordered {
 		Object result = asyncManager.getConcurrentResult();
 		asyncManager.clearConcurrentResult();
 		LogFormatUtils.traceDebug(logger, traceOn -> {
-			String formatted = LogFormatUtils.formatValue(result, !traceOn);
+			String formatted = formatLogValue(result, !traceOn);
 			return "Resume with async result [" + formatted + "]";
 		});
 		if (result instanceof ServerResponse) {
@@ -176,4 +176,32 @@ public class HandlerFunctionAdapter implements HandlerAdapter, Ordered {
 			return this.serverRequest.messageConverters();
 		}
 	}
+
+	/**
+	 * Copy of spring-core 5.3.11 {@code LogFormatUtils.formatValue(value, limitLength)}:
+	 * the spring-core 5.3.4 this jar depends on does not replace newlines there.
+	 */
+	private static String formatLogValue(@Nullable Object value, boolean limitLength) {
+		if (value == null) {
+			return "";
+		}
+		String result;
+		if (value instanceof CharSequence) {
+			result = "\"" + value + "\"";
+		}
+		else {
+			try {
+				result = value.toString();
+			}
+			catch (Throwable ex) {
+				result = ex.toString();
+			}
+		}
+		if (limitLength) {
+			result = (result.length() > 100 ? result.substring(0, 100) + " (truncated)..." : result);
+			result = result.replace("\n", "<LF>").replace("\r", "<CR>");
+		}
+		return result;
+	}
+
 }
