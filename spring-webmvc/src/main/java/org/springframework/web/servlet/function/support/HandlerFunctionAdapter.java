@@ -17,6 +17,7 @@
 package org.springframework.web.servlet.function.support;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
@@ -47,6 +48,10 @@ import org.springframework.web.servlet.function.ServerResponse;
  * @since 5.2
  */
 public class HandlerFunctionAdapter implements HandlerAdapter, Ordered {
+
+	private static final Pattern LOG_NEWLINE_PATTERN = Pattern.compile("[\n\r]");
+
+	private static final Pattern LOG_CONTROL_CHARACTER_PATTERN = Pattern.compile("\\p{Cc}");
 
 	private static final Log logger = LogFactory.getLog(HandlerFunctionAdapter.class);
 
@@ -178,30 +183,26 @@ public class HandlerFunctionAdapter implements HandlerAdapter, Ordered {
 	}
 
 	/**
-	 * Copy of spring-core 5.3.11 {@code LogFormatUtils.formatValue(value, limitLength)}:
-	 * the spring-core 5.3.4 this jar depends on does not replace newlines there.
+	 * Copy of spring-core 5.3.14 {@code LogFormatUtils.formatValue(value, limitLength)}:
+	 * the spring-core 5.3.4 this jar depends on does not replace newlines or control characters there.
 	 */
 	private static String formatLogValue(@Nullable Object value, boolean limitLength) {
 		if (value == null) {
 			return "";
 		}
 		String result;
-		if (value instanceof CharSequence) {
-			result = "\"" + value + "\"";
+		try {
+			result = value.toString();
 		}
-		else {
-			try {
-				result = value.toString();
-			}
-			catch (Throwable ex) {
-				result = ex.toString();
-			}
+		catch (Throwable ex) {
+			result = ex.toString();
 		}
 		if (limitLength) {
 			result = (result.length() > 100 ? result.substring(0, 100) + " (truncated)..." : result);
-			result = result.replace("\n", "<LF>").replace("\r", "<CR>");
+			result = LOG_NEWLINE_PATTERN.matcher(result).replaceAll("<EOL>");
+			result = LOG_CONTROL_CHARACTER_PATTERN.matcher(result).replaceAll("?");
 		}
-		return result;
+		return (value instanceof CharSequence ? "\"" + result + "\"" : result);
 	}
 
 }

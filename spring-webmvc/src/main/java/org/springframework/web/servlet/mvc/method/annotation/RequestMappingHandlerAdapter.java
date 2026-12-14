@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -116,6 +117,10 @@ import org.springframework.web.util.WebUtils;
  */
 public class RequestMappingHandlerAdapter extends AbstractHandlerMethodAdapter
 		implements BeanFactoryAware, InitializingBean {
+
+	private static final Pattern LOG_NEWLINE_PATTERN = Pattern.compile("[\n\r]");
+
+	private static final Pattern LOG_CONTROL_CHARACTER_PATTERN = Pattern.compile("\\p{Cc}");
 
 	/**
 	 * Boolean flag controlled by a {@code spring.xml.ignore} system property that instructs Spring to
@@ -1020,30 +1025,26 @@ public class RequestMappingHandlerAdapter extends AbstractHandlerMethodAdapter
 	}
 
 	/**
-	 * Copy of spring-core 5.3.11 {@code LogFormatUtils.formatValue(value, limitLength)}:
-	 * the spring-core 5.3.4 this jar depends on does not replace newlines there.
+	 * Copy of spring-core 5.3.14 {@code LogFormatUtils.formatValue(value, limitLength)}:
+	 * the spring-core 5.3.4 this jar depends on does not replace newlines or control characters there.
 	 */
 	private static String formatLogValue(@Nullable Object value, boolean limitLength) {
 		if (value == null) {
 			return "";
 		}
 		String result;
-		if (value instanceof CharSequence) {
-			result = "\"" + value + "\"";
+		try {
+			result = value.toString();
 		}
-		else {
-			try {
-				result = value.toString();
-			}
-			catch (Throwable ex) {
-				result = ex.toString();
-			}
+		catch (Throwable ex) {
+			result = ex.toString();
 		}
 		if (limitLength) {
 			result = (result.length() > 100 ? result.substring(0, 100) + " (truncated)..." : result);
-			result = result.replace("\n", "<LF>").replace("\r", "<CR>");
+			result = LOG_NEWLINE_PATTERN.matcher(result).replaceAll("<EOL>");
+			result = LOG_CONTROL_CHARACTER_PATTERN.matcher(result).replaceAll("?");
 		}
-		return result;
+		return (value instanceof CharSequence ? "\"" + result + "\"" : result);
 	}
 
 }
